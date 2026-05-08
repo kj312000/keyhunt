@@ -7,25 +7,62 @@ import os
 from datetime import datetime
 from collections import namedtuple
 
-MIN_DURATION = 20 * 60
-MAX_DURATION = 40 * 60
-COOLDOWN = 5
+MIN_DURATION = 30 * 60
+MAX_DURATION = 90 * 60
+COOLDOWN = 2
 
 # Pre-compute hex values once to avoid repeated conversion
 ClusterRange = namedtuple('ClusterRange', ['start', 'end', 'start_int', 'end_int'])
 
 CLUSTERS = [
-    ("b10000000000000000", "b4ffffffffffffffff"),
-    ("b50000000000000000", "b9ffffffffffffffff"),
-    ("ba0000000000000000", "bfffffffffffffffff"),
-
-    ("a10000000000000000", "a4ffffffffffffffff"),
-    ("a50000000000000000", "a9fffffffffffffff"),
-    ("aa0000000000000000", "afffffffffffffffff"),
-
-    ("c10000000000000000", "c4ffffffffffffffff"),
-    ("c50000000000000000", "c9ffffffffffffffff"),
-    ("ca0000000000000000", "cfffffffffffffffff")
+    ("c000000000000000", "c0ffffffffffffffff"),
+    ("c100000000000000", "c1ffffffffffffffff"),
+    ("c200000000000000", "c2ffffffffffffffff"),
+    ("c300000000000000", "c3ffffffffffffffff"),
+    ("c400000000000000", "c4ffffffffffffffff"),
+    ("c500000000000000", "c5ffffffffffffffff"),
+    ("c600000000000000", "c6ffffffffffffffff"),
+    ("c700000000000000", "c7ffffffffffffffff"),
+    ("c800000000000000", "c8ffffffffffffffff"),
+    ("c900000000000000", "c9ffffffffffffffff"),
+    ("ca00000000000000", "caffffffffffffffff"),
+    ("cb00000000000000", "cbffffffffffffffff"),
+    ("cc00000000000000", "ccffffffffffffffff"),
+    ("cd00000000000000", "cdffffffffffffffff"),
+    ("ce00000000000000", "ceffffffffffffffff"),
+    ("cf00000000000000", "cfffffffffffffffff"),
+    ("a000000000000000", "a0ffffffffffffffff"),
+    ("a100000000000000", "a1ffffffffffffffff"),
+    ("a200000000000000", "a2ffffffffffffffff"),
+    ("a300000000000000", "a3ffffffffffffffff"),
+    ("a400000000000000", "a4ffffffffffffffff"),
+    ("a500000000000000", "a5ffffffffffffffff"),
+    ("a600000000000000", "a6ffffffffffffffff"),
+    ("a700000000000000", "a7ffffffffffffffff"),
+    ("a800000000000000", "a8ffffffffffffffff"),
+    ("a900000000000000", "a9ffffffffffffffff"),
+    ("aa00000000000000", "aaffffffffffffffff"),
+    ("ab00000000000000", "abffffffffffffffff"),
+    ("ac00000000000000", "acffffffffffffffff"),
+    ("ad00000000000000", "adffffffffffffffff"),
+    ("ae00000000000000", "aeffffffffffffffff"),
+    ("af00000000000000", "afffffffffffffffff"),
+    ("b000000000000000", "b0ffffffffffffffff"),
+    ("b100000000000000", "b1ffffffffffffffff"),
+    ("b200000000000000", "b2ffffffffffffffff"),
+    ("b300000000000000", "b3ffffffffffffffff"),
+    ("b400000000000000", "b4ffffffffffffffff"),
+    ("b500000000000000", "b5ffffffffffffffff"),
+    ("b600000000000000", "b6ffffffffffffffff"),
+    ("b700000000000000", "b7ffffffffffffffff"),
+    ("b800000000000000", "b8ffffffffffffffff"),
+    ("b900000000000000", "b9ffffffffffffffff"),
+    ("ba00000000000000", "baffffffffffffffff"),
+    ("bb00000000000000", "bbffffffffffffffff"),
+    ("bc00000000000000", "bcffffffffffffffff"),
+    ("bd00000000000000", "bdffffffffffffffff"),
+    ("be00000000000000", "beffffffffffffffff"),
+    ("bf00000000000000", "bfffffffffffffffff")
 ]
 
 # Pre-process clusters once at startup with cached int conversions
@@ -44,7 +81,7 @@ BASE_CMD = (
     "-R",
     "-s", "64",
     "-t", "12",
-    "-n", "4096",
+    "-n", "8192",
     "-q"
 )
 
@@ -105,8 +142,9 @@ def run_cluster(cluster_range):
         # Use more efficient subprocess creation
         process = subprocess.Popen(
             cmd,
-            stdout=subprocess.DEVNULL,
-            stderr=subprocess.DEVNULL,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            text=True,
             preexec_fn=os.setsid if hasattr(os, 'setsid') else None
         )
         start_time = time.perf_counter()
@@ -115,6 +153,12 @@ def run_cluster(cluster_range):
         while time.perf_counter() - start_time < duration and _running:
             try:
                 process.wait(timeout=min(1.0, duration - (time.perf_counter() - start_time)))
+                # Process completed early - capture output
+                stdout, stderr = process.communicate()
+                if stdout.strip():
+                    log(f"📤 stdout: {stdout.strip()}")
+                if stderr.strip():
+                    log(f"📤 stderr: {stderr.strip()}")
                 log(f"✅ Process completed early")
                 break
             except subprocess.TimeoutExpired:
@@ -126,6 +170,11 @@ def run_cluster(cluster_range):
 
             try:
                 process.wait(timeout=15)
+                stdout, stderr = process.communicate()
+                if stdout.strip():
+                    log(f"📤 stdout: {stdout.strip()}")
+                if stderr.strip():
+                    log(f"📤 stderr: {stderr.strip()}")
                 log("✅ Clean exit")
             except subprocess.TimeoutExpired:
                 log("⚠️  Force killing...")
@@ -136,6 +185,11 @@ def run_cluster(cluster_range):
                         process.kill()
                 except:
                     pass
+                stdout, stderr = process.communicate()
+                if stdout.strip():
+                    log(f"📤 stdout: {stdout.strip()}")
+                if stderr.strip():
+                    log(f"📤 stderr: {stderr.strip()}")
 
     except Exception as e:
         log(f"❌ Error: {type(e).__name__}: {e}")
@@ -145,6 +199,16 @@ def run_cluster(cluster_range):
             pass
 
     log(f"✔️  DONE {range_str}\n")
+    
+    # Check if key was found
+    if os.path.exists("KEYFOUNDKEYFOUND.txt"):
+        try:
+            with open("KEYFOUNDKEYFOUND.txt", "r") as f:
+                content = f.read().strip()
+                if content:
+                    log(f"🎉 KEY FOUND! Results: {content}")
+        except:
+            pass
     
     if _running:
         time.sleep(COOLDOWN)
